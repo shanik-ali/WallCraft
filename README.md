@@ -1,14 +1,12 @@
 # Wallcraft
 
 Android wallpaper studio: turn a photo into a layered live wallpaper, with a fully customisable clock that can sit between the layers (depth effect). "Wallcraft" is a working name; change it in `res/values/strings.xml` and the `APP_NAME` constant in `WallpaperSetupActivity.kt`.
-Includes a separate Steam Workshop download test screen (Wallpaper Engine items, your own Steam account).
 
 ## Open and run
 1. Unzip, then Android Studio: File > Open > select the `DepthClockWallpaper` folder. Let Gradle sync (needs internet, first sync is slow).
-2. Open the **Build Variants** panel and choose **wallpaperDebug** first. It has no Steam code, so a Steam dependency problem cannot block it.
+2. Open the **Build Variants** panel and choose **wallpaperDebug** (the only variant).
 3. Run on your phone or an emulator. Tap "Pick image", then place the clock with your fingers: drag to move, pinch to resize, twist to rotate. "Reset clock" puts it back. Then "Set wallpaper".
    The clock's depth is set in the **Layers** list (see below): move the Clock row behind or in front of a subject with the arrows.
-4. Later, switch to **withsteamDebug**. A second launcher icon, "Steam Workshop (test)", appears. It is not connected to the wallpaper yet.
 
 ## What is in the app
 **Look:** pure AMOLED black, a violet-to-indigo gradient, glass surfaces with a thin gradient border and a soft sheen, minimal line icons above the tab labels,
@@ -53,12 +51,18 @@ The preview uses the real screen shape. All photo-to-screen mapping goes through
 ## Colour and effects
 Hue, saturation, **lightness**, opacity, presets, colours taken from your photo, and an **eyedropper** with a magnifier.
 
-**Effects** (Colour tab, per element or for all): *Solid, Matte, Metallic, Gradient, Fluorescent, Pearl, Liquid, Blast.* Each has a **strength** slider; Gradient and Blast also use a **second colour** (choose "Second colour" above the colour controls). They work on the clock text, dial, hands, rings and separators. Fluorescent and Blast glow, so they look best on a dark photo.
+**Effects** (Colour tab, per element or for all): *Solid, Matte, Metallic, Gradient, Fluorescent, Pearl, Liquid, Liquid glass, 3D, Blast.* Metallic is glossy car paint (a dark lip, sky and ground reflections, a bright streak and a clear-coat gloss). Liquid glass is a translucent frosted body with a light rim, so the photo shows through. 3D pushes the letters back as a darker side wall. Each has a **strength** slider; Gradient and Blast also use a **second colour** (choose "Second colour" above the colour controls). They work on the clock text, dial, hands, rings and separators. Fluorescent and Blast glow, so they look best on a dark photo.
 
 ## Sharing projects (import and export)
 In the Library, the **⋯** menu on a project has **Share…** (the system share sheet, so you can send it by chat, mail or Drive) and **Export to file…** (save a `.wallcraft` file anywhere). **Import project** at the top of the Library opens a `.wallcraft` file someone sent you; it is added as a new project and never touches your current work or your other projects.
 A `.wallcraft` file is a zip with the photo, every layer and its paint, the clock settings and the alignment. Fonts you added yourself are not included (fonts have their own licences): the receiver sees a standard font instead and is told so. Bundled fonts travel by name.
 Files from other people are treated as untrusted: only known file names are unpacked, sizes are counted while reading (zip bombs are stopped), pictures over 3200 px or 8.5 megapixels are refused, layer ids and numbers are re-checked, and the project is only added once everything passed.
+
+## Editing helpers
+- **Undo / Redo** (bottom-left of the preview): clock look and position, colours and effects, photo alignment and every layer change, including a replaced photo. Unapplied brush strokes are discarded first. History holds the last 25 steps, is kept in the cache folder (pictures are hard-linked, so it costs almost no space) and starts empty when the app starts or another project is opened.
+- **Auto-save:** every 30 seconds, and when you leave the app, the project is saved to the Library if anything changed (a new project is called "Untitled N"). A small "Auto-saved" note appears. Switch it off in Settings.
+- **Smart pauses:** sliders stop with a tick at key values (0, 50%, 100%; 100% size; 0 for position and spacing); two-finger rotation sticks to 0, 45, 90, 135 and 180 degrees until you twist clearly past it. Haptics must be on for the tick.
+- **Tutorial:** a guided tour that spotlights every tool (25 steps). It runs the first time the app opens, then the Library. Replay it from Settings > Start the tutorial.
 
 ## Opening animation
 Wallpaper cards fan out behind a phone that paints itself a sunrise, with a cute blinking cloud. Tap to skip, or turn it off in Settings.
@@ -77,15 +81,12 @@ About 7.6 MB in total. The font picker groups them by script and shows a sample 
 | Kotlin | 2.3.21 |
 | compileSdk / targetSdk / minSdk | 35 / 35 / 26 |
 | MediaPipe tasks-vision | 0.10.29 |
-| JavaSteam + depotdownloader | 1.8.0 |
 
 ## Things I could not verify (expect to adjust)
 - No Gradle wrapper script/jar is included. Android Studio uses the Gradle 8.9 download from `gradle-wrapper.properties`.
   If it complains, set Gradle to 8.9 in Settings > Build > Gradle, or run `gradle wrapper` once.
 - Android Studio may offer to upgrade the Android Gradle Plugin. Say "Remind me later" until the first test passes.
-- I could not confirm that `in.dragonbra:javasteam-depotdownloader:1.8.0` exists on Maven Central under that exact name,
-  or that every version number in `app/build.gradle.kts` resolves. If sync fails, the error names the exact line.
-- `withsteamDebug` first failed on a zstd-jni compileSdk demand and duplicate protobuf classes; both are patched in `app/build.gradle.kts` but not re-built yet.
+- I could not confirm that every version number in `app/build.gradle.kts` resolves. If sync fails, the error names the exact line.
 - The Kotlin type-checks against a real Android API jar (`tools/typecheck/check-types.sh`), but the app has not been built by Gradle or run on a device. The effects (shaders, glows) and the new dials have only ever been drawn by the JVM-free maths tests, never on a screen. Shape glows (hands, rings) in the editor preview may not show on Android 8.x because its hardware canvas only supports text shadows; the wallpaper itself draws in software and is not affected.
 
 ## Test checklist (wallpaper)
@@ -93,7 +94,5 @@ Portrait photo, pet photo, landscape, PNG, WebP, photo with no clear subject. Dr
 Set as wallpaper, check home and lock screen, wait for the minute to change, rotate, turn the screen off and on.
 
 ## Before publishing (GitHub / Play Store)
-- Pick a license for your code. JavaSteam is MIT, MediaPipe is Apache 2.0.
+- Pick a license for your code. MediaPipe is Apache 2.0; the fonts are SIL OFL (licences are in `assets/font-licenses`).
 - Check the license terms of the DeepLab model file (`assets/segmenter.tflite`) and credit it.
-- Downloading Workshop items needs an account that owns Wallpaper Engine. Play Store review may question downloading third-party
-  content, so consider keeping the Steam feature in the GitHub build only.
