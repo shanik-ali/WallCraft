@@ -14,6 +14,10 @@ class SettingsScreen(
     private val onChanged: () -> Unit,
     private val onDeleteLibrary: () -> Unit,
     private val onTutorial: () -> Unit,
+    private val onCheckUpdates: () -> Unit,
+    private val onStar: () -> Unit,
+    private val onReport: () -> Unit,
+    private val versionName: String,
 ) : LinearLayout(context) {
     private val dp = { v: Int -> Ui.dpi(context, v) }
 
@@ -43,9 +47,6 @@ class SettingsScreen(
         display.addView(Ui.SwitchRow(context, "Full screen", "Hide the status and navigation bars. Swipe from the edge to show them.") {
             AppSettings.setFullscreen(context, it); onChanged()
         }.also { it.set(AppSettings.fullscreen(context)) })
-        display.addView(Ui.SwitchRow(context, "Live preview badge", "Show the small LIVE indicator on the preview.") {
-            AppSettings.setLiveBadge(context, it); onChanged()
-        }.also { it.set(AppSettings.liveBadge(context)) })
         display.addView(Ui.SwitchRow(context, "Alignment grid", "Show a thirds grid while moving the photo.") {
             AppSettings.setGrid(context, it); onChanged()
         }.also { it.set(AppSettings.grid(context)) })
@@ -82,6 +83,19 @@ class SettingsScreen(
         help.addView(Ui.text(context, "A guided tour of every tool, pointing at each button. You can replay it any time.", 12.5f, Ui.TEXT2).apply { setPadding(0, 0, 0, dp(10)) })
         help.addView(Ui.button(context, "Start the tutorial") { onTutorial() })
         col.addView(help)
+
+        col.addView(Ui.section(context, "About and updates"))
+        val about2 = Ui.card(context)
+        about2.addView(Ui.text(context, "Version $versionName", 13.5f, Ui.TEXT, true))
+        about2.addView(Ui.SwitchRow(context, "Check for updates", "Once a day when you open the app, it asks github.com whether a newer version exists. Nothing about you is sent.") {
+            AppSettings.setUpdateCheck(context, it)
+        }.also { it.set(AppSettings.updateCheck(context)) })
+        val row = LinearLayout(context).apply { orientation = HORIZONTAL; setPadding(0, dp(8), 0, 0) }
+        row.addView(Ui.button(context, "Check now") { onCheckUpdates() }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(Ui.button(context, "Star on GitHub", true) { onStar() }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(8), 0, 0, 0) })
+        about2.addView(row)
+        about2.addView(Ui.button(context, "Report a problem or suggest something") { onReport() }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+        col.addView(about2)
 
         col.addView(Ui.section(context, "Cutting out"))
         val detect = Ui.card(context)

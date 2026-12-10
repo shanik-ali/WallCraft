@@ -7,6 +7,7 @@ package com.promaxx.wallpaper.live
 import android.animation.ValueAnimator
 import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
+import android.net.Uri
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -99,7 +100,6 @@ class WallpaperSetupActivity : AppCompatActivity() {
     private lateinit var setBtn: TextView
     private lateinit var zoomChip: TextView
     private lateinit var focusChip: TextView
-    private lateinit var liveBadge: LiveBadge
     private val tabViews = HashMap<Tab, View>()
     private val tabIcons = HashMap<Tab, LineIcon>()
     private val tabLabels = HashMap<Tab, TextView>()
@@ -422,7 +422,11 @@ class WallpaperSetupActivity : AppCompatActivity() {
         // The app opens in the Library. Back (or opening / starting a project) leads on to the editor.
         // The very first time, the guided tour comes first (it points at the editor), then the Library.
         if (savedInstanceState == null) {
-            if (AppSettings.tutorialSeen(this)) openLibrary() else root.post { startTutorial() }
+            AppSettings.noteLaunch(this)
+            if (AppSettings.tutorialSeen(this)) {
+                openLibrary()
+                root.postDelayed({ startupPrompts() }, 2500)          // after the screen has settled
+            } else root.post { startTutorial() }
         }
 
         if (savedInstanceState == null && !AppSettings.skipIntro(this)) {
@@ -510,13 +514,11 @@ class WallpaperSetupActivity : AppCompatActivity() {
             setOnClickListener { Ui.haptic(this); stepHistory(redo = true) }
             Ui.press(this)
         }
-        liveBadge = LiveBadge(this).apply { visibility = if (AppSettings.liveBadge(context)) View.VISIBLE else View.GONE }
         return FrameLayout(this).apply {
             setPadding(dp(12), 0, dp(12), 0)
             addView(editor, FrameLayout.LayoutParams(-1, -1))
             addView(focusChip, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(8), dp(8), 0, 0) })
-            addView(liveBadge, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(8), dp(8), 0) })
-            addView(zoomChip, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(40), dp(8), 0) })
+            addView(zoomChip, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(8), dp(8), 0) })
             // Undo / Redo sit at the bottom-left of the preview, just above the panel.
             val pair = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -1605,6 +1607,68 @@ class WallpaperSetupActivity : AppCompatActivity() {
 
     private fun hasWork() = scene?.bg != null
 
+    // ---------- updates and the GitHub star ----------
+    private fun currentVersion(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "0" } catch (e: Exception) { "0" }
+
+    /** Opens a page of our GitHub repository in the browser. Does nothing useful until [AppLinks.GITHUB_REPO] is set. */
+    private fun openGithub(url: String) {
+        if (!AppLinks.configured) { toast("The GitHub address is not set yet. Edit GITHUB_REPO in AppLinks (UpdateOps.kt)."); return }
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: ActivityNotFoundException) { toast("No web browser found.") }
+    }
+
+    /** A check once a day (if allowed), then at most one polite question about starring the project. */
+    private fun startupPrompts() {
+        if (tutorial != null || !AppLinks.configured) return
+        if (AppSettings.updateCheck(this) && UpdateOps.shouldCheck(AppSettings.lastUpdateCheck(this), System.currentTimeMillis())) {
+            checkForUpdates(manual = false) { shown -> if (!shown) maybeAskForStar() }
+        } else maybeAskForStar()
+    }
+
+    /** [onDone] is told whether a dialog was shown. */
+    private fun checkForUpdates(manual: Boolean, onDone: (Boolean) -> Unit = {}) {
+        if (!AppLinks.configured) { if (manual) toast("The GitHub address is not set yet. Edit GITHUB_REPO in AppLinks (UpdateOps.kt)."); onDone(false); return }
+        if (manual) toast("Checking for updates…")
+        lifecycleScope.launch {
+            val r = withContext(Dispatchers.IO) { UpdateChecker.fetchLatest(AppLinks.GITHUB_REPO) }
+            if (r !is UpdateChecker.Result.Failed) AppSettings.setLastUpdateCheck(this@WallpaperSetupActivity, System.currentTimeMillis())
+            val current = currentVersion()
+            when {
+                r is UpdateChecker.Result.Found && UpdateOps.isNewer(r.latest.tag, current) &&
+                    (manual || AppSettings.skippedVersion(this@WallpaperSetupActivity) != r.latest.tag) -> { showUpdateDialog(r.latest, current); onDone(true) }
+                else -> {
+                    if (manual) toast(when (r) {
+                        is UpdateChecker.Result.Found -> "You have the latest version ($current)."
+                        UpdateChecker.Result.NoReleases -> "No release has been published yet."
+                        UpdateChecker.Result.Failed -> "Couldn't reach GitHub. Check your connection and try again."
+                    })
+                    onDone(false)
+                }
+            }
+        }
+    }
+
+    private fun showUpdateDialog(l: UpdateChecker.Latest, current: String) {
+        val notes = if (l.notes.isNotBlank()) "\n\n" + l.notes else ""
+        AlertDialog.Builder(this).setTitle("Update available")
+            .setMessage("$APP_NAME ${l.tag} is out (you have $current).$notes")
+            .setPositiveButton("Download") { _, _ -> openGithub(l.url) }
+            .setNegativeButton("Later", null)
+            .setNeutralButton("Skip this version") { _, _ -> AppSettings.setSkippedVersion(this, l.tag) }
+            .show()
+    }
+
+    /** GitHub has no star ratings; a star is the way to say thanks. Asked rarely, and never again if declined. */
+    private fun maybeAskForStar() {
+        val launches = AppSettings.launchCount(this)
+        if (!UpdateOps.shouldAskForStar(launches, AppSettings.firstLaunch(this), System.currentTimeMillis(), AppSettings.starSnoozeUntil(this), AppSettings.starNever(this))) return
+        AlertDialog.Builder(this).setTitle("Enjoying $APP_NAME?")
+            .setMessage("GitHub has no star ratings, but a star helps other people find the project. It takes two taps.")
+            .setPositiveButton("Open on GitHub") { _, _ -> AppSettings.setStarSnoozeUntil(this, Int.MAX_VALUE); openGithub(AppLinks.repoUrl()) }
+            .setNegativeButton("Maybe later") { _, _ -> AppSettings.setStarSnoozeUntil(this, launches + 15) }
+            .setNeutralButton("Don't ask again") { _, _ -> AppSettings.setStarNever(this, true) }
+            .show()
+    }
+
     // ---------- the guided tour ----------
     private fun startTutorial() {
         if (tutorial != null) return
@@ -1675,6 +1739,10 @@ class WallpaperSetupActivity : AppCompatActivity() {
             onClose = { closeOverlay(settingsScreen); settingsScreen = null },
             onChanged = { applySettingsToUi() },
             onTutorial = { closeOverlay(settingsScreen); settingsScreen = null; startTutorial() },
+            onCheckUpdates = { checkForUpdates(manual = true) },
+            onStar = { openGithub(AppLinks.repoUrl()) },
+            onReport = { openGithub(AppLinks.issuesUrl()) },
+            versionName = currentVersion(),
             onDeleteLibrary = {
                 AlertDialog.Builder(this).setTitle("Delete every saved project?").setMessage("This cannot be undone.")
                     .setPositiveButton("Delete all") { _, _ ->
@@ -1692,7 +1760,6 @@ class WallpaperSetupActivity : AppCompatActivity() {
     /** Re-reads the Settings window's choices and applies them. */
     private fun applySettingsToUi() {
         applyFullscreen()
-        liveBadge.visibility = if (AppSettings.liveBadge(this)) View.VISIBLE else View.GONE
         editor.brushDp = AppSettings.brushDp(this)
         if (::brushSlider.isInitialized) brushSlider.set(editor.brushDp)
         tolerance = WallpaperStore.tolerance(this)

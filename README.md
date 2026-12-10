@@ -21,7 +21,7 @@ thin elegant sliders, and a serif display face for titles. The preview has a gla
 
 **The real wallpaper only changes when you tap Set / Update wallpaper.** The app edits a working copy; the wallpaper service draws a separate published copy, so editing costs no battery in the background and never changes the wallpaper by surprise.
 
-**Settings window:** full screen, live badge, alignment grid, haptics, default brush size, panel height on launch, default cutout settings, skip intro, reset, delete library.
+**Settings window:** full screen, alignment grid, haptics, default brush size, panel height on launch, default cutout settings, skip intro, reset, delete library.
 
 **Library:** save the current project (photo, layers with their paint, clock settings, alignment) with a thumbnail; open, rename, duplicate or delete saved projects;
 start a new project; export the current wallpaper as a PNG (it asks where to save).
@@ -63,6 +63,13 @@ Files from other people are treated as untrusted: only known file names are unpa
 - **Auto-save:** every 30 seconds, and when you leave the app, the project is saved to the Library if anything changed (a new project is called "Untitled N"). A small "Auto-saved" note appears. Switch it off in Settings.
 - **Smart pauses:** sliders stop with a tick at key values (0, 50%, 100%; 100% size; 0 for position and spacing); two-finger rotation sticks to 0, 45, 90, 135 and 180 degrees until you twist clearly past it. Haptics must be on for the tick.
 - **Tutorial:** a guided tour that spotlights every tool (25 steps). It runs the first time the app opens, then the Library. Replay it from Settings > Start the tutorial.
+
+## Updates and GitHub
+- **Update notice:** once a day when the app opens (and on **Settings > About and updates > Check now**), the app asks `api.github.com` for the newest release of your repository. If its tag is newer than the app's `versionName`, a dialog offers **Download** (opens that release page in the browser), **Later** or **Skip this version**. The app never downloads or installs anything itself. This is the only thing that uses the internet, which is why the app now declares the `INTERNET` permission; the switch in Settings turns the automatic check off. Only a plain HTTPS request is sent (no account, no ids); the answer is size-limited and the link is only opened if it points into your own repository.
+- **Star on GitHub:** GitHub has no star ratings, so the app has a **Star on GitHub** button in Settings (opens the repository page) and one polite question after the 8th launch and 3 days ("Open on GitHub", "Maybe later" waits 15 more launches, "Don't ask again" is final). **Report a problem or suggest something** opens the repository's Issues page.
+- **Where it points:** `GITHUB_REPO` in `app/src/main/java/com/promaxx/wallpaper/live/UpdateOps.kt` is set to `shanik-ali/WallCraft`. Change that one line if the repository moves.
+- **Version numbers matter:** the repository already has a release tagged `V1.1`, so this build is `versionName 1.2.0` (`versionCode 10200`); with the old `0.1.0` every install would have been told that `V1.1` is an update. Always make the next tag higher than the `versionName` of the build you ship (for example `v1.3.0`).
+- **Publishing an update:** raise `versionName` and `versionCode` in `app/build.gradle.kts` (the code must be higher than the installed one or Android refuses the update), build the APK, then on GitHub create a **Release** whose tag matches, for example `v0.2.0`, attach the APK, and write the release notes (they appear in the dialog). Only "published" releases count: drafts and pre-releases are ignored by GitHub's "latest release" endpoint.
 
 ## Opening animation
 Wallpaper cards fan out behind a phone that paints itself a sunrise, with a cute blinking cloud. Tap to skip, or turn it off in Settings.

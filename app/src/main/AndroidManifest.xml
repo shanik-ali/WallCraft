@@ -3,6 +3,9 @@
 
     <uses-feature android:name="android.software.live_wallpaper" android:required="true" />
 
+    <!-- Only used to ask GitHub whether a newer release exists (Settings can switch that off). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
