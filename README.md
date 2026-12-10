@@ -100,6 +100,10 @@ About 7.6 MB in total. The font picker groups them by script and shows a sample 
 Portrait photo, pet photo, landscape, PNG, WebP, photo with no clear subject. Drag the clock until it overlaps the subject.
 Set as wallpaper, check home and lock screen, wait for the minute to change, rotate, turn the screen off and on.
 
-## Before publishing (GitHub / Play Store)
-- Pick a license for your code. MediaPipe is Apache 2.0; the fonts are SIL OFL (licences are in `assets/font-licenses`).
-- Check the license terms of the DeepLab model file (`assets/segmenter.tflite`) and credit it.
+## Credits
+- MediaPipe (Google), Apache License 2.0: https://github.com/google-ai-edge/mediapipe
+- Subject detection uses the DeepLab-v3 image segmentation model from Google's
+  MediaPipe model collection:
+  https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter
+- Fonts: SIL Open Font License; the licence texts are in
+  app/src/main/assets/font-licenses
