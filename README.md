@@ -38,3 +38,7 @@ Android Studio (recent) with the Android 16 (API 36) SDK platform. Open the fold
 - [MediaPipe](https://ai.google.dev/edge/mediapipe) Tasks Vision (Apache 2.0) and the DeepLab-v3 image segmentation model from Google's MediaPipe models page, used for subject detection.
 - Fonts: SIL Open Font License; the licence texts are in `app/src/main/assets/font-licenses`.
 - Weather data by [Open-Meteo.com](https://open-meteo.com).
+
+
+
+## Updates are Coming
