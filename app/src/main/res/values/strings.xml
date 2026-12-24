@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Wallcraft</string>
+    <string name="app_name_lock">Wallcraft (lock screen)</string>
+</resources>
