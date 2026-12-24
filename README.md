@@ -1,4 +1,5 @@
 # Wallcraft
+[![Downloads](https://img.shields.io/github/downloads/shanik-ali/wallcraft/total?label=Downloads)](https://github.com/shanik-ali/wallcraft/releases)
 
 Turn a photo into a layered live wallpaper with a clock that sits **between** the layers: part of the clock can be behind your subject, part in front.
 
